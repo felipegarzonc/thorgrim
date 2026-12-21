@@ -253,6 +253,24 @@ describe("club feed", () => {
     expect(await runAs(ana, () => feed.feed())).toEqual([]);
     expect(await runAs(ana, () => feed.readPostPhoto(post.id, 0))).toBeUndefined();
   });
+
+  it("posts a game with no story, or no report at all, as its score and names", async () => {
+    await runAs(ana, async () => {
+      const games = new store.Collection<Game>("games");
+      await games.save({ ...finishedGame(), id: "g-bare" });
+      await games.save({ ...finishedGame(), id: "g-own", report: { title: "", story: "", tone: "saga", photos: [] } });
+    });
+    const bare = await runAs(ana, async () => feed.publishReport((await sg.openGame("g-bare"))!));
+    expect(bare.title).toBe("Ana vs Ben");
+    expect(bare.story).toBe("");
+    expect((await runAs(ana, () => sg.openGame("g-bare")))?.game.report).toMatchObject({ story: "", postId: bare.id });
+    const own = await runAs(ana, async () => feed.publishReport((await sg.openGame("g-own"))!));
+    expect(own.story).toBe("");
+    // The player writes the story afterwards: the post follows.
+    await runAs(ana, async () => sg.changeGame((await sg.openGame("g-own"))!, [{ path: ["report", "story"], set: "We fought in the snow." }]));
+    await runAs(ana, async () => feed.syncPost((await sg.openGame("g-own"))!));
+    expect((await runAs(ana, () => feed.getPost(own.id)))?.story).toBe("We fought in the snow.");
+  });
 });
 
 describe("shared report page", () => {

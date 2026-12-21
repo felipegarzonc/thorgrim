@@ -682,8 +682,9 @@ export const ES_PHRASES: Record<string, string> = {
   "Write the report again? The current text is replaced.": "¿Escribir la crónica de nuevo? Se reemplaza el texto actual.",
   "Remove the post from the club feed? Its comments and reactions go too. The report stays here.":
     "¿Quitar la publicación del club? Se borran sus comentarios y reacciones. La crónica se queda aquí.",
-  "Snap the battlefield, your best models and the key moments. Thorgrim then tells the game as an epic battle, from what you recorded.":
-    "Fotografía el campo de batalla, tus mejores miniaturas y los momentos clave. Después Thorgrim cuenta la partida como una batalla épica, a partir de lo que registraste.",
+  "Snap the battlefield, your best models and the key moments. Write the story yourself, let Thorgrim tell it as an epic battle, or post just the score and photos.":
+    "Fotografía el campo de batalla, tus mejores miniaturas y los momentos clave. Escribe tú la historia, deja que Thorgrim la cuente como una batalla épica, o publica solo el marcador y las fotos.",
+  "Tell the battle in your own words, or leave it empty.": "Cuenta la batalla con tus palabras, o déjala vacía.",
   "Battle photo": "Foto de la batalla",
   "Remove photo": "Quitar foto",
   "Add more": "Añadir más",
@@ -1120,7 +1121,6 @@ export const ES_PHRASES: Record<string, string> = {
   "This event is over.": "Este evento ha terminado.",
   "Unknown reaction.": "Reacción desconocida.",
   "Write something first.": "Escribe algo primero.",
-  "Write the battle report first.": "Escribe antes la crónica de la batalla.",
   "You can only remove your own comments.": "Solo puedes quitar tus propios comentarios.",
   "You can't challenge yourself.": "No puedes desafiarte a ti mismo.",
   "You're already paired: ask the organiser to sort it out.": "Ya estás emparejado: pide al organizador que lo arregle.",
