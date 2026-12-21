@@ -42,8 +42,8 @@ export interface Conversation {
 
 export const conversations = new Collection<Conversation>("conversations");
 
-const MODEL = process.env.COACH_MODEL ?? "claude-opus-5-5";
-/** Players' coach runs on the cheapest model; the admin keeps the full coach. */
+/** Everyone, the admin included, runs on Haiku unless COACH_MODEL / PLAYER_MODEL say otherwise. */
+const MODEL = process.env.COACH_MODEL ?? "claude-haiku-5-5";
 const PLAYER_MODEL = process.env.PLAYER_MODEL ?? "claude-haiku-5-5";
 const isHaiku = (model: string) => model.includes("haiku");
 
