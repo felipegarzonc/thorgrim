@@ -11,7 +11,9 @@ import { blobs } from "./blobs.ts";
 import { docPath, libraryDocs, setPageText } from "./library.ts";
 import { UserError } from "./errors.ts";
 
-const MODEL = process.env.COACH_MODEL ?? "claude-opus-5-5";
+const MODEL = process.env.COACH_MODEL ?? "claude-haiku-5-5";
+// Haiku has no server-side refusal fallback.
+const FALLBACK = MODEL.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"] as Anthropic.AnthropicBeta[], fallbacks: "default" as const };
 const PAGES_PER_REQUEST = 4;
 
 const INSTRUCTIONS = `Transcribe the Warhammer Age of Sigmar rules on these pages so they can be searched later. The images may be photos of a printed book (angled, curled, glare) or screenshots.
@@ -43,8 +45,7 @@ async function transcribeBatch(blocks: Anthropic.Beta.BetaContentBlockParam[], p
     model: MODEL,
     max_tokens: 16000,
     output_config: { effort: "low" },
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    ...FALLBACK,
     messages: [
       {
         role: "user",

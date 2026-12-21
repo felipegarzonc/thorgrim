@@ -71,9 +71,9 @@ describe.skipIf(!hasData)("askCoach loop", () => {
     expect(JSON.parse(toolResults[0].content)).toEqual({ roll_needed: 8, chance: "41.7%" });
     expect(toolResults[1].content).toContain("Mournfang Pack");
 
-    // Request shape: frozen system + tools, fallbacks, effort.
-    expect(calls[0].model).toBe("claude-opus-5-5");
-    expect(calls[0].fallbacks).toBe("default");
+    // Request shape: frozen system + tools, effort; Haiku for the admin too, so no fallbacks.
+    expect(calls[0].model).toBe("claude-haiku-5-5");
+    expect(calls[0].fallbacks).toBeUndefined();
     expect(calls[0].output_config).toEqual({ effort: "medium" });
     expect(calls[0].tools.map((t: any) => t.name)).toContain("damage_calc");
 
