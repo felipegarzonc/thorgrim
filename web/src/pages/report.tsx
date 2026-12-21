@@ -183,6 +183,8 @@ export function BattleReportCard({ game, mutate, saved }: { game: Game; mutate: 
     setBusy(true);
     setError(undefined);
     try {
+      // Keep what is typed but not yet saved (the boxes save when they lose focus).
+      if (title.trim() !== (report?.title ?? "") || story !== (report?.story ?? "")) await setReport((r) => ({ ...r, title: title.trim(), story }));
       await saved();
       const p = await api<FeedPostView>("/feed", { method: "POST", json: { gameId: game.id } });
       moment("Report posted");
@@ -214,7 +216,7 @@ export function BattleReportCard({ game, mutate, saved }: { game: Game; mutate: 
       <h2 className="report-head">
         <Icon name="spark" /> Battle report
       </h2>
-      <p className="small muted">Snap the battlefield, your best models and the key moments. Thorgrim then tells the game as an epic battle, from what you recorded.</p>
+      <p className="small muted">Snap the battlefield, your best models and the key moments. Write the story yourself, let Thorgrim tell it as an epic battle, or post just the score and photos.</p>
 
       <div className="report-photos">
         {photos.map((p) => (
@@ -238,54 +240,51 @@ export function BattleReportCard({ game, mutate, saved }: { game: Game; mutate: 
         <Icon name="spark" /> {writing ? "Thorgrim is writing…" : report?.story ? "Write it again" : "Write the report"}
       </button>
 
-      {report?.story && (
+      <label className="field">
+        <span className="field-label">Title</span>
+        <span className="field-box">
+          <input
+            value={title}
+            onFocus={() => (editing.current = true)}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => {
+              editing.current = false;
+              if (title.trim() !== (report?.title ?? "")) void setReport((r) => ({ ...r, title: title.trim() }));
+            }}
+          />
+        </span>
+      </label>
+      <label className="field">
+        <span className="field-label">Story (edit anything)</span>
+        <textarea data-gramm="false"
+          rows={story ? 12 : 5}
+          placeholder="Tell the battle in your own words, or leave it empty."
+          value={story}
+          onFocus={() => (editing.current = true)}
+          onChange={(e) => setStory(e.target.value)}
+          onBlur={() => {
+            editing.current = false;
+            if (story !== (report?.story ?? "")) void setReport((r) => ({ ...r, story }));
+          }}
+        />
+      </label>
+      {report?.postId ? (
         <>
-          <label className="field">
-            <span className="field-label">Title</span>
-            <span className="field-box">
-              <input
-                value={title}
-                onFocus={() => (editing.current = true)}
-                onChange={(e) => setTitle(e.target.value)}
-                onBlur={() => {
-                  editing.current = false;
-                  if (title !== report.title) void setReport((r) => ({ ...r, title: title.trim() }));
-                }}
-              />
-            </span>
-          </label>
-          <label className="field">
-            <span className="field-label">Story (edit anything)</span>
-            <textarea data-gramm="false"
-              rows={12}
-              value={story}
-              onFocus={() => (editing.current = true)}
-              onChange={(e) => setStory(e.target.value)}
-              onBlur={() => {
-                editing.current = false;
-                if (story !== report.story) void setReport((r) => ({ ...r, story }));
-              }}
-            />
-          </label>
-          {report.postId ? (
-            <>
-              <a className="button outline wide" href={`#/club/${report.postId}`}>
-                <Icon name="club" /> See it in Club
-              </a>
-              <p className="small muted">Posted. Changes to this game (score, names, this report and its photos) show in the post too.</p>
-            </>
-          ) : (
-            <button type="button" className="primary wide" disabled={busy || !game.finished} onClick={post}>
-              <Icon name="send" /> {busy ? "Posting…" : "Post to the club"}
-            </button>
-          )}
-          {!game.finished && <p className="small muted">Finish the game to post its report to the club.</p>}
-          {report.postId && (
-            <button type="button" className="ghost danger" disabled={busy} onClick={unpost}>
-              Remove from the club feed
-            </button>
-          )}
+          <a className="button outline wide" href={`#/club/${report!.postId}`}>
+            <Icon name="club" /> See it in Club
+          </a>
+          <p className="small muted">Posted. Changes to this game (score, names, this report and its photos) show in the post too.</p>
         </>
+      ) : (
+        <button type="button" className="primary wide" disabled={busy || !game.finished} onClick={post}>
+          <Icon name="send" /> {busy ? "Posting…" : "Post to the club"}
+        </button>
+      )}
+      {!game.finished && <p className="small muted">Finish the game to post its report to the club.</p>}
+      {report?.postId && (
+        <button type="button" className="ghost danger" disabled={busy} onClick={unpost}>
+          Remove from the club feed
+        </button>
       )}
       {error && <p className="error small">{error}</p>}
     </section>

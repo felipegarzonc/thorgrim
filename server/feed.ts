@@ -10,7 +10,7 @@
 import crypto from "node:crypto";
 import { result, roundPlayed, sideRoundVp, tacticSteps } from "../shared/scoring.ts";
 import { flipGame } from "../shared/perspective.ts";
-import type { ArmyList, BattleDetail, FeedPost, FeedPostView, Game } from "../shared/types.ts";
+import type { ArmyList, BattleDetail, BattleReport, FeedPost, FeedPostView, Game } from "../shared/types.ts";
 import { blobs } from "./blobs.ts";
 import { currentUser, runAs } from "./context.ts";
 import { noticesIn, notify, seenIn } from "./notices.ts";
@@ -135,7 +135,7 @@ async function copyPhotos(o: OpenGame, id: string, sources: string[], existing?:
 
 /** What a post shows from its game, seen from the side of the player who posted it. */
 function fromGame(game: Game, sides: ReportSides, playerBadgeList: string[]) {
-  const report = game.report!;
+  const report = game.report ?? BLANK_REPORT;
   return {
     title: report.title.trim() || `${sides.me.name} vs ${sides.opponent.name}`,
     story: report.story.trim(),
@@ -194,11 +194,13 @@ function battleDetail(game: Game, sides: ReportSides): BattleDetail {
   };
 }
 
-/** Post the game's battle report to the club feed (once; after that the post follows the game). */
+const BLANK_REPORT: BattleReport = { title: "", story: "", tone: "saga", photos: [] };
+
+/** Post the game's battle report to the club feed (once; after that the post follows the game). The story is optional: a post can be just the score and photos. */
 export async function publishReport(o: OpenGame): Promise<FeedPost> {
+  if (!o.game.report) o = await changeGame(o, [{ path: ["report"], set: BLANK_REPORT }]);
   const game = viewGame(o);
-  const report = game.report;
-  if (!report?.story.trim()) throw new FeedError("Write the battle report first.");
+  const report = game.report!;
   if (report.postId && report.postClub && report.postClub !== currentUser().club?.id) throw new FeedError("This report is already posted in another club.");
   const existing = report.postId ? await posts().get(report.postId) : undefined;
   if (existing) {
@@ -251,7 +253,7 @@ export async function syncPost(o: OpenGame): Promise<FeedPost | undefined> {
 
 async function syncHere(o: OpenGame): Promise<FeedPost | undefined> {
   const report = o.game.report;
-  if (!report?.postId || !report.story.trim()) return undefined;
+  if (!report?.postId) return undefined;
   const existing = await posts().get(report.postId);
   if (!existing || existing.gameId !== o.game.id) return undefined;
   // Seen from the side of whoever posted it, as when it was posted.
