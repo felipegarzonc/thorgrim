@@ -17,6 +17,7 @@ import { langNote } from "../lang.ts";
 import { metaDescriptions, metaSchemas, omnissiahReady, runMetaTool, type MetaTool } from "../omnissiah.ts";
 import { Collection } from "../store.ts";
 import { lessonsFor } from "../lessons.ts";
+import { chatSystem, fullDetailNote } from "./opus56.ts";
 
 type Msg = Anthropic.Beta.BetaMessageParam;
 
@@ -505,7 +506,7 @@ export async function askCoach(
   convoId: string,
   ctx: CoachContext,
   question: string,
-  opts: { effort?: "low" | "medium" | "high"; onEvent?: (e: CoachEvent) => void } = {},
+  opts: { effort?: "low" | "medium" | "high"; fullDetail?: boolean; onEvent?: (e: CoachEvent) => void } = {},
 ): Promise<TranscriptEntry> {
   await checkBudget();
   const convo = (await conversations.get(convoId)) ?? { id: convoId, messages: [], transcript: [] };
@@ -533,19 +534,21 @@ export async function askCoach(
   const state = stateText(ctx);
   if (state) content.push({ type: "text", text: state });
   content.push({ type: "text", text: question });
+  const coach = coachModel();
+  const detail = opts.fullDetail ? fullDetailNote(coach.model) : undefined;
+  if (detail) content.push({ type: "text", text: detail });
 
   const messages: Msg[] = keepLastContextMark([...convo.messages, { role: "user", content }]);
   const toolsUsed: string[] = [];
   let finalText = "";
 
-  const coach = coachModel();
   const emit = opts.onEvent ?? (() => undefined);
   for (let iteration = 0; iteration < 12; iteration++) {
     // Streamed, so a page can show the words as they come; finalMessage() is the same reply create() gave.
     const stream = anthropic().beta.messages.stream({
       model: coach.model,
       max_tokens: 16000,
-      system: SYSTEM + langNote(),
+      system: chatSystem(coach.model, SYSTEM) + langNote(),
       tools: [...(coach.haiku ? HAIKU_TOOLS : TOOLS), ...metaTools()],
       messages,
       cache_control: { type: "ephemeral" },

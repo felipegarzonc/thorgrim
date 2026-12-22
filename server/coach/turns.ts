@@ -9,6 +9,7 @@ import { baseFaction } from "../../shared/season.ts";
 import { omnissiahGet } from "../omnissiah.ts";
 import { UserError } from "../errors.ts";
 import { type Block, coachModel, SYSTEM, type CoachContext, dossier, referenceImages, tablePhoto, stateText, cacheContext } from "./core.ts";
+import { limitedSystem } from "./opus56.ts";
 
 // ---------- per-turn tips ----------
 // One short request per turn (not part of the chat conversation): a plan for
@@ -78,7 +79,7 @@ export async function turnTips(ctx: CoachContext, round: number, side: "me" | "o
   const response = await anthropic().beta.messages.create({
     model: coach.model,
     max_tokens: 16000,
-    system: TIPS_SYSTEM + langNote(),
+    system: limitedSystem(coach.model, TIPS_SYSTEM, true) + langNote(),
     messages: [{ role: "user", content }],
     cache_control: { type: "ephemeral" },
     output_config: { effort: "low", format: { type: "json_schema", schema: tipsSchema } },
@@ -167,7 +168,7 @@ export async function gamePlan(ctx: CoachContext, opts: { replan?: boolean } = {
     .beta.messages.stream({
       model: coach.model,
       max_tokens: 32000,
-      system: PLAN_SYSTEM + langNote(),
+      system: limitedSystem(coach.model, PLAN_SYSTEM, true) + langNote(),
       messages: [{ role: "user", content }],
       cache_control: { type: "ephemeral" },
       output_config: { effort: "medium", format: { type: "json_schema", schema: planSchema } },
