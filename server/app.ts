@@ -909,11 +909,11 @@ async function coachQuestion(req: Request, res: Response) {
   if (!question) return void res.status(400).json({ error: "Empty question" });
   const [myList, opponentList] = o ? await gameLists(o) : [undefined, undefined];
   const effort: "low" | "medium" | "high" = preset ? "high" : ["low", "medium", "high"].includes(req.body.effort) ? req.body.effort : "medium";
-  return { id, ctx: { game, myList, opponentList }, question, effort };
+  return { id, ctx: { game, myList, opponentList }, question, effort, fullDetail: !!preset };
 }
 app.post("/api/coach/:id", async (req, res) => {
   const q = await coachQuestion(req, res);
-  if (q) res.json(await askCoach(q.id, q.ctx, q.question, { effort: q.effort }));
+  if (q) res.json(await askCoach(q.id, q.ctx, q.question, { effort: q.effort, fullDetail: q.fullDetail }));
 });
 // The same, with the answer sent as it's written (server-sent events): "step" (a new step: start its text
 // again), "text" (more of it), "tool" (a tool it runs), then "done" with the answer kept, or "error".
@@ -924,7 +924,7 @@ app.post("/api/coach/:id/stream", async (req, res) => {
   res.flushHeaders();
   const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   try {
-    const answer = await askCoach(q.id, q.ctx, q.question, { effort: q.effort, onEvent: (e) => send(e.type, e) });
+    const answer = await askCoach(q.id, q.ctx, q.question, { effort: q.effort, fullDetail: q.fullDetail, onEvent: (e) => send(e.type, e) });
     send("done", answer);
   } catch (e) {
     const err = e as Error;

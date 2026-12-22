@@ -12,6 +12,7 @@ import { langNote } from "../lang.ts";
 import type { Lang } from "../../shared/i18n/index.ts";
 import { UserError } from "../errors.ts";
 import { gamePhotoPath, type Block, THORGRIM, type CoachContext } from "./core.ts";
+import { limitedSystem, numbersSystem } from "./opus56.ts";
 
 // ---------- battle report ----------
 
@@ -54,7 +55,7 @@ export async function battleReport(ctx: CoachContext, photoPaths: string[]): Pro
     .beta.messages.stream({
       model: REPORT_MODEL,
       max_tokens: 8000,
-      system: REPORT_SYSTEM + langNote(),
+      system: limitedSystem(REPORT_MODEL, REPORT_SYSTEM) + langNote(),
       messages: [{ role: "user", content }],
       output_config: { effort: "medium", format: { type: "json_schema", schema: reportSchema } },
     })
@@ -88,7 +89,7 @@ export async function metaChronicle(data: unknown, lang: Lang): Promise<{ title:
     .beta.messages.stream({
       model: REPORT_MODEL,
       max_tokens: 4000,
-      system: `${CHRONICLE_SYSTEM}\n\nWrite in ${lang === "es" ? "Spanish (Latin American)" : "English"}. Keep army, unit and article names as they are.`,
+      system: `${limitedSystem(REPORT_MODEL, CHRONICLE_SYSTEM)}\n\nWrite in ${lang === "es" ? "Spanish (Latin American)" : "English"}. Keep army, unit and article names as they are.`,
       messages: [{ role: "user", content: [{ type: "text", text: `<data>\n${JSON.stringify(data)}\n</data>\nWrite this week's chronicle.` }] }],
       output_config: { effort: "low", format: { type: "json_schema", schema: reportSchema } },
     })
@@ -153,7 +154,7 @@ export async function voiceScore(game: Game, round: number, said: string): Promi
     .beta.messages.stream({
       model: REPORT_MODEL,
       max_tokens: 2000,
-      system: VOICE_SYSTEM + langNote(),
+      system: numbersSystem(REPORT_MODEL, VOICE_SYSTEM) + langNote(),
       messages: [{ role: "user", content: facts }],
       output_config: { effort: "low", format: { type: "json_schema", schema: voiceSchema } },
     })
@@ -196,7 +197,7 @@ export async function gameReview(ctx: CoachContext): Promise<{ verdict: string; 
     .beta.messages.stream({
       model: REPORT_MODEL,
       max_tokens: 3000,
-      system: REVIEW_SYSTEM + langNote(),
+      system: limitedSystem(REPORT_MODEL, REVIEW_SYSTEM) + langNote(),
       messages: [{ role: "user", content }],
       output_config: { effort: "medium", format: { type: "json_schema", schema: reviewSchema } },
     })
